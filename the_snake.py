@@ -67,12 +67,31 @@ class GameObject:
         self.surface = surface
         self.body_color = body_color
 
-    def draw(self):
+    def draw_background(self):
         """Color background."""
         self.surface.fill(self.body_color)
 
-    def draw_grid(self):
-        """Draw grid lines."""
+    # def draw_grid(self):
+    #     """Draw grid lines."""
+    #     for x in range(0, SCREEN_WIDTH + 1, GRID_SIZE):
+    #         pygame.draw.line(
+    #             self.surface,
+    #             BORDER_COLOR, (x, 0),
+    #             (x, SCREEN_HEIGHT))
+    #     for y in range(0, SCREEN_HEIGHT + 1, GRID_SIZE):
+    #         pygame.draw.line(
+    #             self.surface,
+    #             BORDER_COLOR, (0, y),
+    #             (SCREEN_WIDTH, y))
+
+    def move(self):
+        """Implement placeholder."""
+
+    def check_border(self):
+        """Implement placeholder."""
+
+    def draw(self):
+        """Draw rule for grid"""
         for x in range(0, SCREEN_WIDTH + 1, GRID_SIZE):
             pygame.draw.line(
                 self.surface,
@@ -83,14 +102,9 @@ class GameObject:
                 self.surface,
                 BORDER_COLOR, (0, y),
                 (SCREEN_WIDTH, y))
-
-    def move(self):
-        """Implement placeholder."""
-        pass
-
-    def check_border(self):
-        """Implement placeholder."""
-        pass
+        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
+        pygame.draw.rect(self.surface, self.body_color, rect)
+        pygame.draw.rect(self.surface, BORDER_COLOR, rect, 1)
 
 
 class Apple(GameObject):
@@ -110,13 +124,6 @@ class Apple(GameObject):
                     and self.position != stone.position:
                 return self.position
 
-    # Метод draw класса Apple
-    def draw(self):
-        """Draw apple."""
-        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(self.surface, self.body_color, rect)
-        pygame.draw.rect(self.surface, BORDER_COLOR, rect, 1)
-
 
 class Stone(GameObject):
     """Stone reduce snake length."""
@@ -134,12 +141,6 @@ class Stone(GameObject):
             if self.position not in snake.positions \
                     and self.position != apple.position:
                 return self.position
-
-    def draw(self):
-        """Draw stone."""
-        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(self.surface, self.body_color, rect)
-        pygame.draw.rect(self.surface, BORDER_COLOR, rect, 1)
 
 
 class Snake(GameObject):
@@ -195,6 +196,9 @@ class Snake(GameObject):
     def move(self):
         """Calculate snake movement."""
         x, y = self.get_head_position()
+        x = x % SCREEN_WIDTH
+        y = y % SCREEN_HEIGHT
+        self.positions[0] = (x, y)
         x_1, y_1 = self.direction
 
         result = (x + x_1 * GRID_SIZE, y + y_1 * GRID_SIZE)
@@ -203,13 +207,6 @@ class Snake(GameObject):
             self.last = self.positions[-1]
             self.positions.pop(-1)
         return self.positions
-
-    def check_border(self):
-        """Wrap head to the opposite side of the field."""
-        x, y = self.get_head_position()
-        x = x % SCREEN_WIDTH
-        y = y % SCREEN_HEIGHT
-        self.positions[0] = (x, y)
 
     def snake_tail_colision(self, apple, stone):
         """Snake eat snake."""
@@ -280,15 +277,13 @@ def main():
 
     running = True
     while running:
-        background_color.draw()
-        background_color.draw_grid()
-        apple.draw()
-        stone.draw()
+        background_color.draw_background()
         handle_keys(snake)
         snake.update_direction()
         snake.move()
-        snake.check_border()
         snake.snake_tail_colision(apple, stone)
+        apple.draw()
+        stone.draw()
         snake.snake_ate_stone(stone, apple)
         if snake.snake_ate_apple(apple) or \
             pygame.time.get_ticks() - last_spawn \
