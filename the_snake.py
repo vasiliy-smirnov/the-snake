@@ -71,19 +71,6 @@ class GameObject:
         """Color background."""
         self.surface.fill(self.body_color)
 
-    # def draw_grid(self):
-    #     """Draw grid lines."""
-    #     for x in range(0, SCREEN_WIDTH + 1, GRID_SIZE):
-    #         pygame.draw.line(
-    #             self.surface,
-    #             BORDER_COLOR, (x, 0),
-    #             (x, SCREEN_HEIGHT))
-    #     for y in range(0, SCREEN_HEIGHT + 1, GRID_SIZE):
-    #         pygame.draw.line(
-    #             self.surface,
-    #             BORDER_COLOR, (0, y),
-    #             (SCREEN_WIDTH, y))
-
     def move(self):
         """Implement placeholder."""
 
@@ -91,7 +78,7 @@ class GameObject:
         """Implement placeholder."""
 
     def draw(self):
-        """Draw rule for grid"""
+        """Draw rule for grid."""
         for x in range(0, SCREEN_WIDTH + 1, GRID_SIZE):
             pygame.draw.line(
                 self.surface,
