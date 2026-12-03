@@ -261,7 +261,6 @@ def handle_keys(game_object):
 
 def main():
     """Initialize Pygame."""
-
     # Initilize background color
     background_color = GameObject(screen)
 
