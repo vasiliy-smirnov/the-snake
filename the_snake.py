@@ -1,5 +1,6 @@
 """Game Snake."""
 
+import time
 from random import randint
 
 import pygame
@@ -28,16 +29,31 @@ APPLE_COLOR = (255, 0, 0)
 # Цвет змейки
 SNAKE_COLOR = (0, 255, 0)
 
+# Stone color
+STONE_COLOR = (100, 100, 100)
+
 # Скорость движения змейки:
 SPEED = 4
 
 # Apple appearance timer
-APPLE_TIMER = randint(SCREEN_HEIGHT, SCREEN_WIDTH) * 10
+APPLE_TIMER = randint(SCREEN_HEIGHT, SCREEN_WIDTH) * GRID_SIZE
 
 # Start point position
 START_POSITION = (
     randint(0, GRID_WIDTH - 1) * GRID_SIZE,
     randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
+
+# Настройка Pygame:
+pygame.init()
+
+# Настройка игрового окна:
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
+
+# Заголовок окна игрового поля:
+pygame.display.set_caption('Snake')
+
+# Настройка времени:
+clock = pygame.time.Clock()
 
 
 class GameObject:
@@ -46,7 +62,7 @@ class GameObject:
     # Added to neutralize forced changes
     position = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
 
-    def __init__(self, surface, body_color=BOARD_BACKGROUND_COLOR):
+    def __init__(self, surface=None, body_color=BOARD_BACKGROUND_COLOR):
         """Initialize the subclass."""
         self.surface = surface
         self.body_color = body_color
@@ -62,7 +78,6 @@ class GameObject:
                 self.surface,
                 BORDER_COLOR, (x, 0),
                 (x, SCREEN_HEIGHT))
-
         for y in range(0, SCREEN_HEIGHT + 1, GRID_SIZE):
             pygame.draw.line(
                 self.surface,
@@ -81,20 +96,18 @@ class GameObject:
 class Apple(GameObject):
     """Appearance apple class."""
 
-    def __init__(self, surface, body_color=APPLE_COLOR,
-                 refresh_speed=APPLE_TIMER):
+    def __init__(self, surface=None, body_color=APPLE_COLOR):
         """Initialize apple class."""
         super().__init__(surface, body_color)
 
-        self.refresh_speed = refresh_speed
-
-    def randomize_position(self, snake):
+    def randomize_position(self, snake, stone):
         """Spawn apple random."""
         while True:
             self.position = (
                 randint(0, GRID_WIDTH - 1) * GRID_SIZE,
                 randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
-            if self.position not in snake.positions:
+            if self.position not in snake.positions \
+                    and self.position != stone.position:
                 return self.position
 
     # Метод draw класса Apple
@@ -105,15 +118,45 @@ class Apple(GameObject):
         pygame.draw.rect(self.surface, BORDER_COLOR, rect, 1)
 
 
+class Stone(GameObject):
+    """Stone reduce snake length."""
+
+    def __init__(self, surface=None, body_color=STONE_COLOR):
+        """Initialize stone class."""
+        super().__init__(surface, body_color)
+
+    def randomize_position(self, snake, apple):
+        """Spawn stone random."""
+        while True:
+            self.position = (
+                randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
+            if self.position not in snake.positions \
+                    and self.position != apple.position:
+                return self.position
+
+    def draw(self):
+        """Draw stone."""
+        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
+        pygame.draw.rect(self.surface, self.body_color, rect)
+        pygame.draw.rect(self.surface, BORDER_COLOR, rect, 1)
+
+
 class Snake(GameObject):
     """Movement snake class."""
 
-    def __init__(self, surface, body_color=SNAKE_COLOR, refresh_speed=SPEED):
+    def __init__(self, surface=None, body_color=SNAKE_COLOR):
         """Initialize snake class."""
         super().__init__(surface, body_color)
 
-        self.refresh_speed = refresh_speed
+        self.length = 1
+        self.positions = [START_POSITION]
+        self.direction = RIGHT
+        self.next_direction = None
+        self.last = None
 
+    def reset(self):
+        """Reset snake to initial state."""
         self.length = 1
         self.positions = [START_POSITION]
         self.direction = RIGHT
@@ -138,6 +181,17 @@ class Snake(GameObject):
             return True
         return False
 
+    def snake_ate_stone(self, stone, apple):
+        """Snake not eat stone."""
+        if self.get_head_position() == stone.position:
+            if self.length > 1:
+                self.length -= 1
+                self.positions.pop(-1)
+            else:
+                stone.randomize_position(self, apple)
+                self.reset()
+            stone.randomize_position(self, apple)
+
     def move(self):
         """Calculate snake movement."""
         x, y = self.get_head_position()
@@ -157,15 +211,14 @@ class Snake(GameObject):
         y = y % SCREEN_HEIGHT
         self.positions[0] = (x, y)
 
-    def snake_tail_colision(self, apple):
+    def snake_tail_colision(self, apple, stone):
         """Snake eat snake."""
         if self.get_head_position() in self.positions[1:-1]:
-            apple.randomize_position(self)
-            self.length = 1
-            self.positions = [START_POSITION]
-            self.direction = RIGHT
-            self.next_direction = None
-            self.last = None
+            time.sleep(1)
+
+            apple.randomize_position(self, stone)
+            stone.randomize_position(self, apple)
+            self.reset()
 
     # Метод draw класса Snake
     def draw(self):
@@ -182,8 +235,10 @@ class Snake(GameObject):
 
         # Затирание последнего сегмента
         if self.last:
-            # pygame.Rect(self.last, (GRID_SIZE, GRID_SIZE))
-            pygame.draw.rect(self.surface, BOARD_BACKGROUND_COLOR, head_rect, 1)
+            pygame.draw.rect(
+                self.surface,
+                BOARD_BACKGROUND_COLOR,
+                head_rect, 1)
 
 
 # Функция обработки действий пользователя
@@ -206,18 +261,6 @@ def handle_keys(game_object):
 
 def main():
     """Initialize Pygame."""
-    pygame.init()
-
-    # Настройка игрового окна:
-    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
-
-    # Заголовок окна игрового поля:
-    pygame.display.set_caption('Snake')
-
-    # Настройка времени:
-    clock = pygame.time.Clock()
-
-    # Тут нужно создать экземпляры классов.
 
     # Initilize background color
     background_color = GameObject(screen)
@@ -228,7 +271,12 @@ def main():
     # Initilize apple
     apple = Apple(screen)
 
-    apple.randomize_position(snake)
+    # Initilize Stone
+    stone = Stone(screen)
+
+    # Apple and Stone positions
+    apple.randomize_position(snake, stone)
+    stone.randomize_position(snake, apple)
     last_spawn = pygame.time.get_ticks()
 
     running = True
@@ -236,14 +284,17 @@ def main():
         background_color.draw()
         background_color.draw_grid()
         apple.draw()
+        stone.draw()
         handle_keys(snake)
         snake.update_direction()
         snake.move()
         snake.check_border()
-        snake.snake_tail_colision(apple)
+        snake.snake_tail_colision(apple, stone)
+        snake.snake_ate_stone(stone, apple)
         if snake.snake_ate_apple(apple) or \
-            pygame.time.get_ticks() - last_spawn >= APPLE_TIMER:
-            apple.randomize_position(snake)
+            pygame.time.get_ticks() - last_spawn \
+                >= APPLE_TIMER:
+            apple.randomize_position(snake, stone)
             last_spawn = pygame.time.get_ticks()
         snake.draw()
         pygame.display.update()
